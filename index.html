@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Web App Probabilidad y Estadística</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+body{
+    font-family: 'Share Tech Mono', monospace;
+    background: linear-gradient(135deg,#e6f0fa,#cfe3f7);
+    margin:0;
+}
+
+header{
+    background:#0b3c5d;
+    color:white;
+    text-align:center;
+    padding:20px;
+}
+
+main{
+    padding:20px;
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap:20px;
+}
+
+.card{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 6px 15px rgba(0,0,0,0.1);
+    border-top:4px solid #1c6ea4;
+}
+
+h2{
+    margin-top:0;
+    color:#0b3c5d;
+}
+
+input, textarea{
+    width:100%;
+    margin:8px 0;
+    padding:8px;
+    border-radius:6px;
+    border:1px solid #ccc;
+    font-family: inherit;
+}
+
+button{
+    background:#1c6ea4;
+    color:white;
+    border:none;
+    padding:10px;
+    margin-top:5px;
+    border-radius:6px;
+    cursor:pointer;
+    width:100%;
+}
+
+button:hover{
+    background:#144d73;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+th,td{
+    border:1px solid #ccc;
+    padding:6px;
+    text-align:center;
+}
+th{
+    background:#1c6ea4;
+    color:white;
+}
+
+canvas{
+    margin-top:15px;
+}
+
+footer{
+    text-align:center;
+    padding:15px;
+    background:#0b3c5d;
+    color:white;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Web App de Probabilidad y Estadística</h1>
+</header>
+
+<main>
+
+<section class="card">
+<h2>Datos</h2>
+<textarea id="dataInput"></textarea>
+<button onclick="generarAleatorios()">Generar Aleatorios</button>
+<button onclick="calcular()">Calcular</button>
+</section>
+
+<section class="card">
+<h2>Resultados</h2>
+<p>Media: <span id="media"></span></p>
+<p>Mediana: <span id="mediana"></span></p>
+<p>Moda: <span id="moda"></span></p>
+<p>Mín: <span id="min"></span></p>
+<p>Máx: <span id="max"></span></p>
+<p>Rango: <span id="rango"></span></p>
+</section>
+
+<section class="card">
+<h2>Frecuencias</h2>
+<table>
+<tr><th>Valor</th><th>fi</th><th>fr</th><th>Fi</th><th>Fr</th></tr>
+<tbody id="tabla"></tbody>
+</table>
+</section>
+
+<section class="card">
+<h2>Gráficas</h2>
+<canvas id="histograma"></canvas>
+<canvas id="poligono"></canvas>
+<canvas id="ojiva"></canvas>
+<canvas id="pareto"></canvas>
+</section>
+
+<section class="card">
+<h2>Probabilidad</h2>
+<input id="valorProb" placeholder="Valor">
+<button onclick="calcularProb()">Calcular</button>
+<p id="prob"></p>
+</section>
+
+<section class="card">
+<h2>Conjuntos</h2>
+<input id="A" placeholder="A (1,2,3)">
+<input id="B" placeholder="B (2,3,4)">
+<button onclick="operarConjuntos()">Operar</button>
+<p id="union"></p>
+<p id="inter"></p>
+</section>
+
+<section class="card">
+<h2>Permutaciones / Combinaciones</h2>
+<input id="n" placeholder="n">
+<input id="r" placeholder="r">
+<button onclick="calcularPC()">Calcular</button>
+<p id="perm"></p>
+<p id="comb"></p>
+</section>
+
+<section class="card">
+<h2>Regla Multiplicativa</h2>
+<input id="p1" placeholder="Evento 1">
+<input id="p2" placeholder="Evento 2">
+<button onclick="multiplicativa()">Calcular</button>
+<p id="multi"></p>
+</section>
+
+<section class="card">
+<h2>Árbol</h2>
+<pre id="arbol"></pre>
+</section>
+
+</main>
+
+<footer>
+Proyecto final - Probabilidad y Estadística
+</footer>
+
+<script>
+let datos=[], freq={}, charts=[];
+
+function generarAleatorios(){
+    datos=[];
+    for(let i=0;i<20;i++){
+        datos.push(Math.floor(Math.random()*50));
+    }
+    document.getElementById("dataInput").value=datos.join(",");
+}
+
+function calcular(){
+    datos=document.getElementById("dataInput").value
+        .split(",")
+        .map(x=>Number(x.trim()))
+        .filter(x=>!isNaN(x));
+
+    if(datos.length<20){
+        alert("Ingresa mínimo 20 datos");
+        return;
+    }
+
+    datos.sort((a,b)=>a-b);
+
+    let media=datos.reduce((a,b)=>a+b,0)/datos.length;
+
+    let mediana=datos.length%2==0?
+    (datos[datos.length/2-1]+datos[datos.length/2])/2:
+    datos[Math.floor(datos.length/2)];
+
+    freq={};
+    datos.forEach(x=>freq[x]=(freq[x]||0)+1);
+
+    let moda=Object.keys(freq).reduce((a,b)=>freq[a]>freq[b]?a:b);
+
+    document.getElementById("media").innerText=media.toFixed(2);
+    document.getElementById("mediana").innerText=mediana;
+    document.getElementById("moda").innerText=moda;
+    document.getElementById("min").innerText=datos[0];
+    document.getElementById("max").innerText=datos[datos.length-1];
+    document.getElementById("rango").innerText=datos[datos.length-1]-datos[0];
+
+    tabla();
+    graficas();
+}
+
+function tabla(){
+    let total=datos.length,Fi=0,Fr=0,html="";
+    Object.keys(freq).sort((a,b)=>a-b).forEach(v=>{
+        let fi=freq[v],fr=fi/total;
+        Fi+=fi; Fr+=fr;
+        html+=`<tr><td>${v}</td><td>${fi}</td><td>${fr.toFixed(2)}</td><td>${Fi}</td><td>${Fr.toFixed(2)}</td></tr>`;
+    });
+    document.getElementById("tabla").innerHTML=html;
+}
+
+function graficas(){
+    let labels=Object.keys(freq);
+    let valores=Object.values(freq);
+
+    charts.forEach(c=>c.destroy());
+    charts=[];
+
+    charts.push(new Chart(document.getElementById("histograma"),{
+        type:'bar',
+        data:{labels,datasets:[{data:valores}]}
+    }));
+
+    charts.push(new Chart(document.getElementById("poligono"),{
+        type:'line',
+        data:{labels,datasets:[{data:valores}]}
+    }));
+
+    charts.push(new Chart(document.getElementById("ojiva"),{
+        type:'line',
+        data:{labels,datasets:[{
+            data:valores.map((v,i)=>valores.slice(0,i+1).reduce((a,b)=>a+b,0))
+        }]}
+    }));
+
+    charts.push(new Chart(document.getElementById("pareto"),{
+        type:'bar',
+        data:{labels,datasets:[{data:[...valores].sort((a,b)=>b-a)}]}
+    }));
+}
+
+function calcularProb(){
+    let v=document.getElementById("valorProb").value;
+    let count=freq[v]||0;
+    document.getElementById("prob").innerText=(count/datos.length).toFixed(2);
+}
+
+function operarConjuntos(){
+    let A=document.getElementById("A").value.split(",").map(Number);
+    let B=document.getElementById("B").value.split(",").map(Number);
+
+    document.getElementById("union").innerText="Unión: "+[...new Set([...A,...B])];
+    document.getElementById("inter").innerText="Intersección: "+A.filter(x=>B.includes(x));
+}
+
+function factorial(n){return n<=1?1:n*factorial(n-1);}
+
+function calcularPC(){
+    let n=Number(document.getElementById("n").value);
+    let r=Number(document.getElementById("r").value);
+
+    document.getElementById("perm").innerText="Perm: "+(factorial(n)/factorial(n-r));
+    document.getElementById("comb").innerText="Comb: "+(factorial(n)/(factorial(r)*factorial(n-r)));
+}
+
+function multiplicativa(){
+    let p1=Number(document.getElementById("p1").value);
+    let p2=Number(document.getElementById("p2").value);
+
+    let res=p1*p2;
+
+    document.getElementById("multi").innerText=res;
+    document.getElementById("arbol").innerText=
+`Inicio
+ ├─ Evento 1 (${p1})
+ │   └─ Evento 2 (${p2}) = ${res}`;
+}
+</script>
+
+</body>
+</html>
